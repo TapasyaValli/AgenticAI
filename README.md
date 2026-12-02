@@ -1,116 +1,41 @@
-# Agentic AI — Day 7: PlacementPrep AI (VS Code, Hand-offs & Mentor Approval)
+# Agentic AI — PlacementPrep AI
 
-**Day 7** transitions **PlacementPrep AI** out of Google Colab notebooks into a modular local Python project built with **VS Code**, **LangGraph**, **Pydantic**, **python-dotenv**, and a virtual environment (`.venv`).
-
-The project splits student intake from operational progress logging, separated by an explicit **Mentor Approval** gate (`interrupt()`).
+An end-to-end **Agentic AI** learning and engineering repository progressing from Google Colab fundamentals (Days 1–6) to modular local VS Code multi-agent systems (Days 7–8) for **PlacementPrep AI — Intelligent Placement Preparation Agent**.
 
 ---
 
-## 1. Project Layout
+## Repository Structure
 
-```text
-Day-7-PlacementPrep-AI/
-├── .env.example        # Template for GROQ_API_KEY (copy to .env locally)
-├── .gitignore          # Excludes .env, .venv/, __pycache__/, and data/*.csv
-├── requirements.txt    # Dependencies (langchain, langchain-groq, langgraph, pydantic, python-dotenv)
-├── data/
-│   └── .gitkeep        # Keeps runtime CSV folder in Git without committing student logs
-├── tools.py            # Prep tracks, benchmarks, schedule calculator, CSV persistence, offline fallback
-├── graph.py            # PrepSessionRequest schema, PrepState, 4-node StateGraph, InMemorySaver
-├── app.py              # Interactive CLI with mentor interrupt handling & Command(resume=...)
-├── test_graph.py       # Automated tests for Pydantic validation, YES approval, and NO decline
-├── break_it_test.py    # Break-It-On-Purpose experiment demonstrating interrupt node replay
-└── README.md           # Documentation
-```
+| Module | Path | Focus |
+| :--- | :--- | :--- |
+| **Day 1** | [agenticAI_Day1.ipynb](./agenticAI_Day1.ipynb) | Introductory warm-up notebook & prompt guardrails |
+| **Days 1–6** | [agenticAI_Day1_6(task) (1).ipynb](./agenticAI_Day1_6%28task%29%20%281%29.ipynb) | Colab progression: LLM basics, LCEL memory, tool calling, ChromaDB RAG, and LangGraph intent routing for all 7 PlacementPrep AI features |
+| **Day 7** | [Day-7-PlacementPrep-AI/](./Day-7-PlacementPrep-AI/) | Modular VS Code project with Pydantic hand-off schema, CSV persistence, and **Human-in-the-Loop Mentor Approval** (`interrupt()`) |
+| **Day 8** | [Day-8-PlacementPrep-AI/](./Day-8-PlacementPrep-AI/) | Multi-agent **Supervisor** workforce (`advisor`, `motivation`, `operations`, `mentor_approval`), persistent ChromaDB, `recursion_limit`, and `team.log` |
 
 ---
 
-## 2. Role Split: Placement Advisor vs Operations
+## Core PlacementPrep AI Features
 
-1. **Role 1 — Placement Advisor (`advisor` node):**
-   Talks with the student, identifies target job role, available daily hours, weak areas (`Python`, `Java`, `DSA`, `SQL`, `Aptitude`), and desired track, then builds a validated `PrepSessionRequest` draft with a 50/30/20 daily time breakdown.
-2. **Mentor Approval Gate (`mentor_approval` node via `interrupt()`):**
-   Pauses graph execution so a human mentor can review the drafted prep plan/mock interview before anything is saved.
-3. **Role 2 — Placement Operations (`operations` node):**
-   Runs **only** when `state["approved"] == True`, persists the approved session to `data/prep_sessions.csv`, and confirms the schedule back to the student.
-
----
-
-## 3. Hand-off Schema & 4-Node Graph (`graph.py`)
-
-The structured baton passed between `advisor` and `operations` is `PrepSessionRequest` (`focus_track` restricted to PlacementPrep AI's 7 core services: `personalized prep plan`, `skill gap analysis`, `mock interview`, `answer evaluation`, `resume guidance`, `progress tracking`, `daily motivation`, with `hours_per_day` constrained to `1..12`).
-
-```mermaid
-flowchart LR
-    START([START]) --> advisor["advisor<br>(Intake & Schedule Split)"]
-    advisor --> mentor["mentor_approval<br>(interrupt)"]
-    mentor -- "state['approved'] == True" --> ops["operations<br>(save_prep_session)"]
-    mentor -- "state['approved'] == False" --> dec["decline<br>(revise message)"]
-    ops --> END_NODE([END])
-    dec --> END_NODE
-```
+1. **Personalized Preparation Plan** — Daily study schedules tailored to target role, available hours, and weak areas.
+2. **Skill Gap Analysis** — Benchmarks across Python, Java, DSA, SQL, and Aptitude.
+3. **AI Mock Interview** — Technical (DSA, Python/Java, SQL) and HR (STAR method) mock interviews.
+4. **Answer Evaluation** — Rubric-based scoring and actionable improvement feedback.
+5. **Resume Guidance** — ATS formatting rules and XYZ impact bullet rewrites.
+6. **Progress Tracking** — Validated session persistence (`data/prep_sessions.csv` / Google Sheets).
+7. **Daily Motivation** — Personalized encouragement, micro-tasks, and mentor-reviewed motivation drafts.
 
 ---
 
-## 4. Setup & Running Locally
+## Setup (Days 7 & 8)
 
-### 1. Create Virtual Environment & Install Dependencies
-Windows (PowerShell):
+Each local project folder (`Day-7-PlacementPrep-AI/` and `Day-8-PlacementPrep-AI/`) includes its own `requirements.txt`, `.env.example`, and `README.md` with step-by-step instructions:
+
 ```powershell
+cd Day-8-PlacementPrep-AI   # or Day-7-PlacementPrep-AI
 python -m venv .venv
-.venv\Scripts\activate
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
-
-macOS / Linux:
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-### 2. Configure API Key
-Copy `.env.example` to `.env` and add your Groq API key:
-```env
-GROQ_API_KEY=gsk_your_groq_api_key_here
-```
-*(If `.env` is left as the placeholder, `tools.py` automatically falls back to `FallbackStructuredExtractor` so tests and offline demos still run.)*
-
-### 3. Run Automated Tests
-```powershell
-python test_graph.py
-```
-Verifies:
-- Invalid `focus_track` rejected by Pydantic `ValidationError` before `mentor_approval`
-- `YES` path pauses at `__interrupt__`, resumes with `Command(resume="yes")`, and adds **1 row** to `data/prep_sessions.csv`
-- `NO` path pauses at `__interrupt__`, resumes with `Command(resume="no")`, and adds **0 rows**
-
-### 4. Run Break-It-On-Purpose Experiment
-```powershell
-python break_it_test.py
-```
-Demonstrates why putting `save_prep_session()` **above** `interrupt()` causes **1 premature write** before approval and **2 duplicate rows** after `Command(resume="yes")` due to LangGraph replaying the interrupted node from line 1.
-
-### 5. Launch Interactive CLI
-```powershell
+copy .env.example .env      # add your GROQ_API_KEY
 python app.py
-```
-Sample interaction:
-```text
-Student (or 'quit'): I am Aarav, targeting Backend Engineer, 3 hours daily, weak in DSA and SQL, personalized prep plan for tomorrow
-
---------------------------------------------------------
- [MENTOR APPROVAL REQUEST]
- Student       : Aarav
- Target Role   : Backend Engineer
- Focus Track   : personalized prep plan
- Hours / Day   : 3
- Weak Areas    : DSA, SQL
- Date          : tomorrow
- Mock Interview: False
- Daily Split   : 90m DSA, SQL focus | 54m timed practice/mock | 36m resume & notes review
---------------------------------------------------------
-MENTOR: Approve this prep session? (yes / no): yes
-
-PlacementPrep AI: Confirmed, Aarav! personalized prep plan for Backend Engineer scheduled for tomorrow (3 hrs/day: ...).
 ```
