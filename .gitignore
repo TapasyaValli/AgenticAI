@@ -1,7 +1,8 @@
-# Environment secrets - NEVER commit .env!
+# Environment secrets - NEVER commit .env or service account keys!
 .env
 .env.*
 !.env.example
+credentials.json
 
 # Virtual environment
 .venv/
@@ -17,5 +18,6 @@ __pycache__/
 
 # Local databases and runtime session logs
 data/*.csv
+data/chroma/
 !data/.gitkeep
 *.log
