@@ -1,0 +1,24 @@
+# Secrets - NEVER commit!
+.env
+.env.*
+!.env.example
+credentials.json
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# Local databases, chroma store, runtime CSVs, and logs
+data/*.csv
+data/chroma/
+!data/.gitkeep
+team.log
+*.log
